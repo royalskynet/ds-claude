@@ -10,9 +10,13 @@ cwd="${1:-}"; tier="${2:-mid}"; shift 2 2>/dev/null || true
 ord="$("$here/ds-policy.sh" order "$tier")"
 [ "$ord" = off ] && { echo "ds-claude: order.$tier=off，這個難度不外派，留主 session" >&2; exit 3; }
 envpart="$("$here/ds-policy.sh" env "$tier")"
-dcq="${DCQ_BIN:-$HOME/dev/orchestrator/bin/dcq}"
+# dcq 的正本是 PATH 裡那份（本機 ~/.local/bin/dcq → dev/dispatch-router）。
+# 先寫死 orchestrator 會拿到公開 mirror 的舊版；2026-12-01 DCQ_MODELS=od 因此沒展開，被當成 opencode/od。
+dcq="${DCQ_BIN:-}"
 [ -x "$dcq" ] || dcq="$(command -v dcq 2>/dev/null || echo '')"
-[ -n "$dcq" ] || { echo "ds-claude: 找不到 dcq" >&2; exit 2; }
+[ -x "$dcq" ] || dcq="$HOME/dev/dispatch-router/bin/dcq"
+[ -x "$dcq" ] || dcq="$HOME/dev/orchestrator/bin/dcq"
+[ -x "$dcq" ] || { echo "ds-claude: 找不到 dcq" >&2; exit 2; }
 if [ "${1:-}" = "--ask" ]; then
   [ -n "${2:-}" ] || { echo "--ask 後面要接問題" >&2; exit 2; }
   env $envpart "$dcq" ask "$cwd" "$2" "$tier"

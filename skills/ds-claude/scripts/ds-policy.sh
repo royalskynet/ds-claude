@@ -3,7 +3,7 @@
 #   ds-policy.sh show              印整份政策
 #   ds-policy.sh agent <名>        印 on|off（agent.<名> → agent.default → cc 預設 on、其他 off）
 #   ds-policy.sh order <難度>      印 of|os|od|off（order.<難度> → order.default → of）
-#   ds-policy.sh env <難度>        印對應 env 前綴（of=DCQ_ORDER=free；os=DCQ_ORDER=sub；od=DCQ_MODELS=flash）
+#   ds-policy.sh env <難度>        印對應 env 前綴（of=DCQ_ORDER=free；os=DCQ_ORDER=sub；od=DCQ_MODELS=od，Zen 免費 DeepSeek 先、Go flash 墊底）
 #   ds-policy.sh set <key> <值>    改政策（agent.devin on／order.mid od …）
 set -u
 CFG="${DS_POLICY:-$HOME/.config/ds-claude/policy.conf}"
@@ -23,7 +23,7 @@ case "${1:-show}" in
     case "$(get "order.${2:-}" order.default of)" in
       of) echo 'DCQ_ORDER=free' ;;
       os) echo 'DCQ_ORDER=sub' ;;
-      od) echo 'DCQ_MODELS=opencode-go/deepseek-v4.1-flash' ;;
+      od) echo 'DCQ_MODELS=od' ;;  # dcq 展開成 Zen 免費 deepseek-v4.1-flash-free → opencode-go/deepseek-v4.1-flash（清單在 dcq 的 DCQ_OD_CHAIN）
       oo) echo 'DCQ_ORDER=oo' ;;
       *)  echo 'DCQ_ORDER=free' ;;
     esac ;;

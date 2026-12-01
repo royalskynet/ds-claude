@@ -20,7 +20,7 @@ description: "主 session 只規劃與裁決，實作派給外部執行人：直
 ### 0.1 per-agent 政策（`~/.config/ds-claude/policy.conf`）
 
 - `agent.<名>=on|off`：每個 agent 獨立開關。預設 cc=on、devin=off、codex=off、agent.default=off。Devin 走 O 直接派，不經 ds-claude。
-- `order.<難度>=of|os|od|off`：子代理改派時該難度用哪種 O 派法。目前預設 easy=of（只用免費）、mid=od、hard=od（DeepSeek flash）。off=該難度不攔。
+- `order.<難度>=of|os|od|off`：子代理改派時該難度用哪種 O 派法。目前 easy／mid／hard 都是 od（`DCQ_MODELS=od`：先派 Zen 免費的 DeepSeek flash，敗了才用 Go 訂閱的 DeepSeek flash）。off=該難度不攔。
 - 用指令改：`bash <本skill>/scripts/ds-policy.sh set order.mid of`／`set agent.devin on`；自然語言要求改時直接改 policy.conf 對應行。`ds-policy.sh show` 看現況。
 - 執行層已併入 Orchestrator：`ds-run` 不存在了。實作走 `dcq contract`，唯讀走 `dcq ask`，審查走 `dcq review`，重試由 dcq fallback 階梯負責。
 
