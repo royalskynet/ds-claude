@@ -42,7 +42,7 @@ const DELEGATE_VERB = /\b(?:pnpm|npm|yarn|bun)\s+(?:-r\s+|--filter\s+\S+\s+)?(?:
 // 全套測試：排除只跑單檔／單測試（pytest 帶 .py 檔、::、-k 都算單跑）
 const FULL_TEST = /\b(?:vitest|jest|mocha)\s+run(?:\s|$)(?![^\n]*(?:\.\w*test\.[jt]s|-t\s|--filter|--testPathPattern|--testNamePattern))|\bpytest\b(?![^\n]*(?:::|\s-k\s|\.py\b))|\bpnpm\s+(?:-r\s+)?test\b(?!\s+[^\s-])|\bnpm\s+test\b(?!\s+[^\s-])|\bphpunit\b(?![^\n]*--filter)|\bcargo\s+test\b|\bgo\s+test\s+\.\/\.\.\./;
 // 派工後在寫文件的指令（deep-run、openmausbot run）也算派工：onPreTool 計次歸零、invalidate 不當成 cwd 寫入
-const DISPATCHED = /\bo-worker\b|(?:^|[\s;&|(/])(?:dcq|dc)\s+(?:add|plan|run|start|wait|status|cancel)\b|DCQ_ORDER=|dispatch-router\/bin\/dcq?\b|(?:^|[\s;&|(/])deep-run\s|(?:^|[\s;&|(/])openmausbot\s+run\b/;  // `cd ~/dev/dispatch-router` 是在改派工系統本身，不算
+const DISPATCHED = /\bo-worker\b|(?:^|[\s;&|(/])(?:dcq|dc)\s+(?:add|plan|run|start|wait|status|cancel)\b|DCQ_ORDER=|dispatch-router\/bin\/dcq?\b|(?:^|[\s;&|(/])deep-run\s|(?:^|[\s;&|(/])openmausbot\s+run\b/;  // `cd ~/dev/orchestrator` 是在改派工系統本身，不算
 const DISPATCH_WRITE = /^(\s*(?:\w+=\S*\s+)*)(?:(?:deep-run\s+([^\s;&|]+)(?:\s+([^\s;&|]+))?)|(?:dcq\s+add\s+([^\s;&|]+)(?:\s+([^\s;&|]+))?)|openmausbot\s+run\b)/;
 // 派工指令的寫入位置：deep-run／dcq add 的 cwd 參數；openmausbot run 在本機 cwd 不寫檔 → []。
 // 同時含其他非唯讀段（`deep-run …; rm x`）或寫法認不得 → null（呼叫端退回保守的 cwd）。

@@ -55,7 +55,7 @@ Laya 只在 S6 平手時問；503、逾時、判不下一律放行。
 ## 跟設計稿的差異（回放校準後）
 
 - S5 拿掉 for/while 批迴圈：60 個 transcript 裡命中 562 次，多半是短診斷迴圈，改派段會到 22.5%。
-- 「已委派」不再認 `dispatch-router` 字面：`cd ~/dev/dispatch-router` 是在改派工系統本身，舊寫法會把計數歸零，大段漏判。
+- 「已委派」不再認 `dispatch-router` 字面：`cd ~/dev/orchestrator` 是在改派工系統本身，舊寫法會把計數歸零，大段漏判。
 - v0.3（Codex 驗屍修正）：改派從「每段一次」改成「擋到派出為止，上限 3 次」；全權派只在 S6 命中時成立；`pytest x.py` 不算全套測試；S6 判斷型字眼（審查、根因、設計…）扣 2 分；配對用 tool_use_id／agentId，不靠順序。
 
 ## 開關

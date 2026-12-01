@@ -38,7 +38,7 @@ assert.equal(isReadOnly('echo x > out.txt'), false, '重導向寫檔不是唯讀
 assert.equal(isReadOnly('grep foo a 2>/dev/null'), true);
 assert.equal(isReadOnly('git commit -m x'), false);
 assert.equal(isDispatchedCmd('DCQ_ORDER=default dcq plan /tmp/t.md'), true);
-assert.equal(isDispatchedCmd('cd ~/dev/dispatch-router && bash test/a.sh'), false);
+assert.equal(isDispatchedCmd('cd ~/dev/orchestrator && bash test/a.sh'), false);
 assert.equal(selfReason('pnpm install # deguard:self 要看 lockfile 衝突'), '要看 lockfile 衝突');
 
 // —— S6 ——
