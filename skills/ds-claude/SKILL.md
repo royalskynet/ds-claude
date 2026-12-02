@@ -83,6 +83,7 @@ description: "主 session 只規劃與裁決，實作派給外部執行人：預
 ```bash
 bash <本 skill 目錄>/scripts/ds-dispatch.sh <工作目錄> <easy|mid|hard>          # 實作：先寫好 task/ 三個檔，等同 dcq contract
 bash <本 skill 目錄>/scripts/ds-dispatch.sh <工作目錄> easy --ask "問題"        # 唯讀：等同 dcq ask，答案在 task/notes.md
+bash <本 skill 目錄>/scripts/ds-dispatch.sh <工作目錄> mid --task <工單.md>     # 任意工單：等同 dcq add，不接審查
 ```
 
 一條指令做完入列、等待、驗收、審查。用 Bash `run_in_background` 跑，完成時會收到通知。最後一行是結果：
@@ -98,7 +99,7 @@ bash <本 skill 目錄>/scripts/ds-dispatch.sh <工作目錄> easy --ask "問題
 
 模型由 policy.conf 的 order.<難度> 決定（od＝Zen 免費 DeepSeek flash 先、Go flash 墊底，全敗即失敗）。`DS_REVIEW=0` 關掉自動審查。`dcq contract` 的 `LINT WARN: 驗收區塊無任何會非零退出的斷言` 是誤報（它只看到產生的 `bash task/verify.sh` 一行），可忽略。
 
-`ds-dispatch.sh` 報錯（含 dcq 非正本拒跑）不得悄悄退到直跑 lane，先修或回報。repo 外的雜活沒有 `task/` 契約，用 `DCQ_MODELS=od dcq add <工單.md> <cwd>`，鏈相同。
+`ds-dispatch.sh` 報錯（含 dcq 非正本拒跑）不得悄悄退到直跑 lane，先修或回報。repo 外的雜活沒有 `task/` 契約：`ds-dispatch.sh <cwd> <難度> --task <工單.md 絕對路徑>`，同樣一步到底，鏈相同，不接審查。
 
 ### 審查
 

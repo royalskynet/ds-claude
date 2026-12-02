@@ -8,7 +8,7 @@ mkdir -p "$T/dev/orchestrator/bin" "$T/.local/bin" "$T/other" "$T/work"
 cat > "$T/dev/orchestrator/bin/dcq" <<'S'
 #!/usr/bin/env bash
 case "$1" in
-  contract|ask)
+  contract|ask|add)
     echo "STUB sub=$1 MODELS=${DCQ_MODELS:-} ORDER=${DCQ_ORDER:-} tier=${!#}" >&2
     [ "${FAKE_ADD_RC:-0}" -eq 0 ] || exit "$FAKE_ADD_RC"
     echo "dcq: 難度 x" >&2; echo "${FAKE_ID-fake-id-1}" ;;
@@ -53,6 +53,14 @@ out="$(FAKE_REVIEW_RC=1 FAKE_REVIEW_LINE='REJECT: x' run "$T/work" mid)"; rc=$?
 [ $rc -eq 5 ] && echo "$out" | grep -q 'REVIEW-FAIL' || fail "審查 REJECT 應 exit 5：rc=${rc} ${out}"
 : > "$FAKE_LOG"; DS_REVIEW=0 run "$T/work" mid >/dev/null; grep -q '^RUN' "$FAKE_LOG" && fail "DS_REVIEW=0 仍呼叫審查"
 : > "$FAKE_LOG"; run "$T/work" mid --ask q3 >/dev/null; grep -q '^RUN' "$FAKE_LOG" && fail "--ask 不該審查"
+
+# --task：走 dcq add、wait 單一 id、不接審查
+echo '## 任務' > "$T/job.md"; : > "$FAKE_LOG"
+out="$(run "$T/work" mid --task "$T/job.md")"; rc=$?
+[ $rc -eq 0 ] && echo "$out" | grep -q "sub=add .*tier=mid" || fail "--task 沒走 add：rc=${rc} ${out}"
+grep -q '^WAITARGS=1 ' "$FAKE_LOG" && ! grep -q '^RUN' "$FAKE_LOG" || fail "--task 應 wait 單一 id 且不審查：$(cat "$FAKE_LOG")"
+out="$(run "$T/work" mid --task "$T/nope.md")"; rc=$?
+[ $rc -eq 2 ] || fail "--task 檔不存在應 exit 2：rc=${rc}"
 
 # 連續 --ask：舊的 task/notes.md 要改名保留，不得留在原位（否則驗收動工前就過、派工被中止）
 mkdir -p "$T/work/task"; echo old-answer > "$T/work/task/notes.md"
