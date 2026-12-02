@@ -7,12 +7,24 @@ fail() { echo "FAIL: $*"; exit 1; }
 mkdir -p "$T/dev/orchestrator/bin" "$T/.local/bin" "$T/other" "$T/work"
 cat > "$T/dev/orchestrator/bin/dcq" <<'S'
 #!/usr/bin/env bash
-echo "STUB sub=$1 MODELS=${DCQ_MODELS:-} ORDER=${DCQ_ORDER:-} tier=${!#}"
+case "$1" in
+  contract|ask)
+    echo "STUB sub=$1 MODELS=${DCQ_MODELS:-} ORDER=${DCQ_ORDER:-} tier=${!#}" >&2
+    [ "${FAKE_ADD_RC:-0}" -eq 0 ] || exit "$FAKE_ADD_RC"
+    echo "dcq: 難度 x" >&2; echo "${FAKE_ID-fake-id-1}" ;;
+  wait)   shift; echo "WAITARGS=$# $*" >> "$FAKE_LOG"; exit "${FAKE_WAIT_RC:-0}" ;;
+  status) echo "${FAKE_STATUS:-fake-id-1 done}" ;;
+esac
 S
 chmod +x "$T/dev/orchestrator/bin/dcq"
 ln -s "$T/dev/orchestrator/bin/dcq" "$T/.local/bin/dcq"
 printf 'order.easy=od\norder.mid=od\norder.hard=od\norder.default=od\n' > "$T/policy.conf"
-run() { HOME="$T" PATH="$T/.local/bin:/usr/bin:/bin" DS_POLICY="$T/policy.conf" bash "$H" "$@" 2>&1; }
+export FAKE_LOG="$T/log"; : > "$FAKE_LOG"
+cat > "$T/run.sh" <<'S'
+#!/usr/bin/env bash
+echo "RUN $*" >> "$FAKE_LOG"; echo "${FAKE_REVIEW_LINE:-PASS review: SKIP, fake}"; exit "${FAKE_REVIEW_RC:-0}"
+S
+run() { DS_RUN_BIN="$T/run.sh" HOME="$T" PATH="$T/.local/bin:/usr/bin:/bin" DS_POLICY="$T/policy.conf" bash "$H" "$@" 2>&1; }
 
 for tier in easy mid hard; do
   out="$(run "$T/work" "$tier")"; rc=$?
@@ -20,6 +32,27 @@ for tier in easy mid hard; do
   out="$(run "$T/work" "$tier" --ask q)"
   echo "$out" | grep -q "sub=ask MODELS=od ORDER= tier=$tier" || fail "ask ${tier}: ${out}"
 done
+
+# 一步到底：wait 只收到一個參數（zsh 不拆字的坑）；入列失敗不進 wait；wait 失敗 → 同 rc；SKIPPED → exit 4
+grep -q '^WAITARGS=1 fake-id-1$' "$FAKE_LOG" || fail "wait 參數不是單一 id：$(cat "$FAKE_LOG")"
+: > "$FAKE_LOG"; out="$(FAKE_ADD_RC=7 run "$T/work" mid)"; rc=$?
+[ $rc -eq 7 ] && [ ! -s "$FAKE_LOG" ] || fail "入列失敗應 exit 7 且不呼叫 wait：rc=${rc} log=$(cat "$FAKE_LOG")"
+out="$(FAKE_ID= run "$T/work" mid)"; rc=$?
+[ $rc -eq 2 ] && [ ! -s "$FAKE_LOG" ] || fail "沒有 id 應 exit 2 且不呼叫 wait：rc=${rc}"
+out="$(FAKE_WAIT_RC=1 run "$T/work" mid)"; rc=$?
+[ $rc -eq 1 ] && echo "$out" | grep -q '結果=FAIL' || fail "wait rc=1 應 exit 1 並印 FAIL：rc=${rc} ${out}"
+out="$(FAKE_STATUS='fake-id-1 done skipped' run "$T/work" mid)"; rc=$?
+[ $rc -eq 4 ] && echo "$out" | grep -q 'SKIPPED' || fail "SKIPPED 應 exit 4：rc=${rc} ${out}"
+out="$(run "$T/work" mid)"; echo "$out" | tail -1 | grep -q '結果=PASS' || fail "成功最後一行應是 結果=PASS：${out}"
+
+# 審查併進同一步：contract PASS 後呼叫 ds-run.sh --review；REJECT → exit 5；DS_REVIEW=0 不審；--ask 不審
+: > "$FAKE_LOG"; out="$(run "$T/work" mid)"
+grep -q "^RUN $T/work --review" "$FAKE_LOG" || fail "contract PASS 後沒接審查：$(cat "$FAKE_LOG")"
+echo "$out" | tail -1 | grep -q 'review=PASS review: SKIP' || fail "最後一行沒帶審查欄：${out}"
+out="$(FAKE_REVIEW_RC=1 FAKE_REVIEW_LINE='REJECT: x' run "$T/work" mid)"; rc=$?
+[ $rc -eq 5 ] && echo "$out" | grep -q 'REVIEW-FAIL' || fail "審查 REJECT 應 exit 5：rc=${rc} ${out}"
+: > "$FAKE_LOG"; DS_REVIEW=0 run "$T/work" mid >/dev/null; grep -q '^RUN' "$FAKE_LOG" && fail "DS_REVIEW=0 仍呼叫審查"
+: > "$FAKE_LOG"; run "$T/work" mid --ask q3 >/dev/null; grep -q '^RUN' "$FAKE_LOG" && fail "--ask 不該審查"
 
 # 連續 --ask：舊的 task/notes.md 要改名保留，不得留在原位（否則驗收動工前就過、派工被中止）
 mkdir -p "$T/work/task"; echo old-answer > "$T/work/task/notes.md"

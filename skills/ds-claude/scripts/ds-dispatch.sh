@@ -3,6 +3,9 @@
 # 用法：ds-dispatch.sh <cwd> <easy|mid|hard> [--ask "問題"]
 #   實作：需先寫好 task/SPEC.md、scope.txt、verify.sh → dcq contract
 #   唯讀：--ask → dcq ask
+# 一步到底：入列 → 等完成 → 印結果。主 session 整條丟背景（run_in_background）即可，不必另外 dcq wait。
+# 實作單 PASS 後自動接第一審（ds-run.sh --review，他牌模型；小 diff 自動 SKIP）。DS_REVIEW=0 關閉。--ask 不審。
+# exit：0 完成；1 失敗；2 用法／契約錯；3 order=off 或沒有 runner；4 SKIPPED（驗收動工前就過，模型沒動工）；5 審查 REJECT／審查出錯。
 set -u
 here="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)"
 cwd="${1:-}"; tier="${2:-mid}"; shift 2 2>/dev/null || true
@@ -33,7 +36,37 @@ if [ "${1:-}" = "--ask" ]; then
     old="$cwd/task/notes.$(date +%Y%m%d-%H%M%S).md"
     mv "$cwd/task/notes.md" "$old" && echo "ds-claude: 舊的 task/notes.md 已改名為 ${old}" >&2
   fi
-  env $envpart "$dcq" ask "$cwd" "$2" "$tier"
+  sub=ask; set -- "$cwd" "$2" "$tier"
 else
-  env $envpart "$dcq" contract "$cwd" "$tier"
+  sub=contract; set -- "$cwd" "$tier"
 fi
+# 入列：id 是 stdout 最後一行（cmd_add 的其他訊息都走 stderr）；入列失敗或沒有 id 就不進 wait
+out="$(env $envpart "$dcq" "$sub" "$@")"; rc=$?
+[ "$rc" -eq 0 ] || { echo "ds-claude: 入列失敗 rc=${rc}" >&2; exit "$rc"; }
+id="$(printf '%s\n' "$out" | tail -1)"
+[ -n "$id" ] || { echo "ds-claude: dcq 沒回傳 id" >&2; exit 2; }
+echo "ds-claude: 已入列 id=${id}，等待完成（背景跑即可，不必另外 dcq wait）" >&2
+# 單一 id 一個參數（zsh 下 \$ids 不拆字會變成一個含空白的假 id）
+"$dcq" wait "$id"; wrc=$?
+st="$("$dcq" status "$id" 2>&1 | head -3)"
+printf '%s\n' "$st"
+# 動工前驗收就過：模型沒做事，不能算 PASS
+if printf '%s' "$st" | grep -qi 'skipped'; then
+  echo "ds-claude: 結果=SKIPPED（驗收動工前就過，模型沒動工），不算完成"; exit 4
+fi
+if [ "$wrc" -ne 0 ]; then
+  echo "ds-claude: 結果=FAIL wait rc=${wrc} id=${id}（看 dcq status ${id} 與 ~/.dcq/logs）"; exit "$wrc"
+fi
+if [ "$sub" = ask ]; then
+  echo "ds-claude: 結果=PASS id=${id}，答案在 ${cwd}/task/notes.md"; exit 0
+fi
+if [ "${DS_REVIEW:-1}" = 0 ]; then
+  echo "ds-claude: 結果=PASS id=${id} review=關閉(DS_REVIEW=0)"; exit 0
+fi
+rl="$(bash "${DS_RUN_BIN:-$here/ds-run.sh}" "$cwd" --review 2>&1)"; rrc=$?
+printf '%s\n' "$rl" | tail -3
+if [ "$rrc" -ne 0 ]; then
+  echo "ds-claude: 結果=REVIEW-FAIL id=${id} rc=${rrc}（實作已完成但審查未過，看上方 review 輸出）"; exit 5
+fi
+echo "ds-claude: 結果=PASS id=${id} review=$(printf '%s' "$rl" | tail -1)"
+exit 0
