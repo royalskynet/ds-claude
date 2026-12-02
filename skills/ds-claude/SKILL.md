@@ -3,6 +3,9 @@ name: ds-claude
 description: "主 session 只規劃與裁決，實作派給外部執行人：預設一步到底 ds-dispatch.sh（入列→dcq 等完成→驗收→審查，od＝Zen 免費 DeepSeek flash 先、Go flash 墊底），由主 session 預先寫好的驗收腳本以 exit code 判定。要寫程式、改檔、批次修改、補測試、整理大量檔案時使用；要開 Sonnet 等級的子代理前先載入本 skill，照第 1 節改派；Haiku 子代理不攔；也用於「ds-claude」「交給 opencode」「交給 deepseek」。"
 ---
 
+
+> **Devin 環境本 skill 關閉**：在 Devin CLI session 中不觸發、不派工，實作由 Devin 主 session 自己做。僅 Claude Code／Codex 環境適用本 skill。
+
 # ds-claude
 
 流程：**主 session 寫規格與驗收 → `ds-dispatch.sh` 一步完成（入列、等待、驗收、審查）→ 主 session 看最後一行裁決**。派法由 policy.conf 的 order.* 決定，目前 od。主 session 整條丟 `run_in_background` 即可，完成會通知。沒有 dcq 時才走 `references/direct-lane.md` 的直跑 lane。
@@ -20,7 +23,7 @@ description: "主 session 只規劃與裁決，實作派給外部執行人：預
 ### 0.1 per-agent 政策（`~/.config/ds-claude/policy.conf`）
 
 - `agent.<名>=on|off`：每個 agent 獨立開關。預設 cc=on、devin=off、codex=off、agent.default=off。Devin 走 O 直接派，不經 ds-claude。
-- `order.<難度>=of|os|od|off`：子代理改派時該難度用哪種 O 派法。目前 easy／mid／hard 都是 od（`DCQ_MODELS=od`：先派 Zen 免費的 DeepSeek flash，敗了才用 Go 訂閱的 DeepSeek flash）。off=該難度不攔。
+- `order.<難度>=of|os|od|devin|off`：子代理改派時該難度用哪種 O 派法。目前 easy／mid／hard 都是 od（`DCQ_MODELS=od`：先派 Zen 免費的 DeepSeek flash，敗了才用 Go 訂閱的 DeepSeek flash）；`devin`＝`DCQ_MODELS=devin`，只叫 Devin CLI 的 swe-2-high（SWE-2，禁用 2.1；Devin Pro／Max 內含免費，單模型不換層，沒改檔或只回問句會判失敗；需 orchestrator 含 devin-exec，M2 未更新前不要設）。off=該難度不攔。
 - 用指令改：`bash <本skill>/scripts/ds-policy.sh set order.mid of`／`set agent.devin on`；自然語言要求改時直接改 policy.conf 對應行。`ds-policy.sh show` 看現況。
 - 預設 lane 的執行層在 Orchestrator：實作走 `dcq contract`，唯讀走 `dcq ask`，重試由 dcq fallback 階梯負責；入口一律 `scripts/ds-dispatch.sh`。直跑 lane（`ds-run.sh`，不經 dcq、不走 od）收在 `references/direct-lane.md`；它的 `--review` 是 `ds-dispatch.sh` 自動接的第一審。
 

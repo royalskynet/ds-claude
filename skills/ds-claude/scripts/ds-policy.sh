@@ -2,7 +2,7 @@
 # ds-claude 政策查寫。用法：
 #   ds-policy.sh show              印整份政策
 #   ds-policy.sh agent <名>        印 on|off（agent.<名> → agent.default → cc 預設 on、其他 off）
-#   ds-policy.sh order <難度>      印 of|os|od|off（order.<難度> → order.default → of）
+#   ds-policy.sh order <難度>      印 of|os|od|devin|off（order.<難度> → order.default → of）
 #   ds-policy.sh env <難度>        印對應 env 前綴（of=DCQ_ORDER=free；os=DCQ_ORDER=sub；od=DCQ_MODELS=od，Zen 免費 DeepSeek 先、Go flash 墊底）
 #   ds-policy.sh set <key> <值>    改政策（agent.devin on／order.mid od …）
 set -u
@@ -24,6 +24,7 @@ case "${1:-show}" in
       of) echo 'DCQ_ORDER=free' ;;
       os) echo 'DCQ_ORDER=sub' ;;
       od) echo 'DCQ_MODELS=od' ;;  # dcq 展開成 Zen 免費 deepseek-v4.1-flash-free → opencode-go/deepseek-v4.1-flash（清單在 dcq 的 DCQ_OD_CHAIN）
+      devin) echo 'DCQ_MODELS=devin' ;;  # dcq 展開成 devin/swe-2-1-high（Devin CLI swe-2-high（SWE-2；Devin Pro／Max 訂閱內含免費）；價位變動 devin-exec 自動拒絕）
       oo) echo 'DCQ_ORDER=oo' ;;
       *)  echo 'DCQ_ORDER=free' ;;
     esac ;;
