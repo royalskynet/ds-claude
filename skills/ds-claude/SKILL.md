@@ -1,6 +1,6 @@
 ---
 name: ds-claude
-description: "主 session 只規劃與裁決，實作派給外部執行人：預設一步到底 ds-dispatch.sh（入列→dcq 等完成→驗收→審查，od＝Zen 免費 DeepSeek flash 先、Go flash 墊底），由主 session 預先寫好的驗收腳本以 exit code 判定。要寫程式、改檔、批次修改、補測試、整理大量檔案時使用；要開 Sonnet 或 Haiku 等級的子代理前先載入本 skill，照第 1 節改派；也用於「ds-claude」「交給 opencode」「交給 deepseek」。"
+description: "主 session 只規劃與裁決，實作派給外部執行人：預設一步到底 ds-dispatch.sh（入列→dcq 等完成→驗收→審查，od＝Zen 免費 DeepSeek flash 先、Go flash 墊底），由主 session 預先寫好的驗收腳本以 exit code 判定。要寫程式、改檔、批次修改、補測試、整理大量檔案時使用；要開 Sonnet 等級的子代理前先載入本 skill，照第 1 節改派；Haiku 子代理不攔；也用於「ds-claude」「交給 opencode」「交給 deepseek」。"
 ---
 
 # ds-claude
@@ -43,7 +43,8 @@ description: "主 session 只規劃與裁決，實作派給外部執行人：預
 
 | 工作 | 派法 |
 |---|---|
-| 唯讀查詢：找檔案、讀 log、彙整大量檔案、查證（原本給 Haiku 等級） | `bash <本skill>/scripts/ds-dispatch.sh <工作目錄> easy --ask "問題"` |
+| Haiku 100% 勝任：單步、範圍明確、一條指令驗得出的改動，或唯讀查找彙整，且不需設計判斷 | 開 Claude 子代理並指定 `model=haiku`，hook 不攔；做不完或要判斷就改走 `ds-dispatch.sh`，不要升級成 Sonnet 子代理 |
+| 唯讀查詢：找檔案、讀 log、彙整大量檔案、查證（不想花 Claude 額度或要審查紀錄時才走這條；Haiku 子代理也可以） | `bash <本skill>/scripts/ds-dispatch.sh <工作目錄> easy --ask "問題"` |
 | 規格明確的改動：批次修改、補測試、格式轉換、照範本產檔（原本給 Sonnet 等級） | 寫 `task/` 三個檔後跑 `bash <本skill>/scripts/ds-dispatch.sh <工作目錄> mid`；dcq fallback 階梯接手重試，PASS 後自動接審查 |
 | 不趕時間、失敗了使用者沒感覺的背景工作（整理、彙整、草稿），而且內容不含機密或個資 | 同上兩種派法；要只用免費就先 `ds-policy.sh set order.<難度> of`（展開成 `DCQ_ORDER=free`），做完改回 od |
 | 跨多檔的設計、找根因、架構取捨 | 留在主模型 |

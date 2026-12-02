@@ -6,11 +6,12 @@ mkdir -p "$T/.claude"
 H="$(cd "$(dirname "$0")" && pwd)/subagent-redirect.sh"
 run() { printf '%s' "$1" | HOME="$T" bash "$H"; }
 fail() { echo "FAIL: $*"; exit 1; }
-run '{"tool_input":{"model":"sonnet","prompt":"x"}}' | grep -q '"deny".*ds-run.sh <workdir>' || fail "sonnet not redirected to ds-run"
-run '{"tool_input":{"model":"haiku","prompt":"x"}}' | grep -q -- '--ask' || fail "haiku not redirected to --ask"
-run '{"tool_input":{"model":"haiku"}}' | grep -q '{skill}' && fail "{skill} not expanded"
-[ -z "$(run '{"tool_input":{"prompt":"x"}}')" ] || fail "no-model should pass with default config"
-[ -z "$(run '{"tool_input":{"subagent_type":"Explore","model":"haiku"}}')" ] || fail "Explore should pass"
+[ -z "$(run '{"tool_input":{"model":"haiku","prompt":"x"}}')" ] || fail "haiku should pass"
+run '{"tool_input":{"model":"sonnet","prompt":"x"}}' | grep -q '"deny"' || fail "sonnet should deny"
+run '{"tool_input":{"model":"opus","prompt":"x"}}' | grep -q '"deny"' || fail "opus should deny"
+run '{"tool_input":{"prompt":"x"}}' | grep -q '"deny"' || fail "default should deny"
+run '{"tool_input":{"model":"sonnet"}}' | grep -q '{skill}' && fail "{skill} not expanded"
+[ -z "$(run '{"tool_input":{"subagent_type":"Explore","model":"sonnet"}}')" ] || fail "Explore should pass"
 [ -z "$(run '{"tool_input":{"model":"sonnet","prompt":"has secrets ds-keep"}}')" ] || fail "keep marker should pass"
 mkdir -p "$T/.config/ds-claude"
 cat > "$T/.config/ds-claude/redirect.json" <<'J'
