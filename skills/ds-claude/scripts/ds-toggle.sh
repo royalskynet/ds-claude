@@ -14,6 +14,10 @@ case "${1:-status}" in
     echo "ds-claude: $agent ON（實作照 policy.conf 的 order.<難度> 派 O/dcq）" ;;
   status)
     cur="$("$pol" agent "$agent")"
-    echo "ds-claude: $agent $(printf '%s' "$cur" | tr a-z A-Z)（policy.conf；show 看全表）" ;;
+    echo "ds-claude: $agent $(printf '%s' "$cur" | tr a-z A-Z)（policy.conf；show 看全表）"
+    # 順手檢查線上 redirect 設定（zero-token）；通過不多印，失敗才警告。沒有設定檔就略過。
+    if [ -f "${DS_REDIRECT_CONFIG:-$HOME/.config/ds-claude/redirect.json}" ]; then
+      chk="$(bash "$here/redirect-check.sh" "${DS_REDIRECT_CONFIG:-$HOME/.config/ds-claude/redirect.json}" 2>&1)" || echo "ds-claude: WARN redirect 設定異常：$(printf '%s' "$chk" | head -2 | tr '\n' ' ')"
+    fi ;;
   *) echo "用法：ds-toggle.sh on|off|status [agent名]" >&2; exit 2 ;;
 esac

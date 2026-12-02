@@ -5,7 +5,7 @@ description: "主 session 只規劃與裁決，實作派給外部執行人：直
 
 # ds-claude
 
-流程：**主 session 寫規格與驗收 → 外部執行人動手 → 腳本驗收 → 另一家模型唯讀審查 → 主 session 裁決**。失敗重做與審查都在腳本內完成，主 session 只讀最後一行。`ds-run.sh` 是直跑 lane（底層 DeepSeek flash）；Claude 子代理攔截 lane 的 executor 以 `redirect.json` 為準，兩者可以不同。
+流程：**主 session 寫規格與驗收 → 外部執行人動手 → 腳本驗收 → 另一家模型唯讀審查 → 主 session 裁決**。失敗重做與審查都在腳本內完成，主 session 只讀最後一行。預設 lane 是 `ds-dispatch.sh`→`dcq`（派法由 policy.conf 的 order.* 決定，目前 od）；`ds-run.sh` 是直跑 lane（直接 `opencode run`，不經 dcq、不走 od），只在 `command -v dcq` 找不到或使用者點名時用，見第 4 節。
 
 預設派工。主 session 的手只用在四件事：讀懂需求、寫 `task/` 三個檔、看結果摘要、裁決。Claude Code 與 Codex 通用；子代理攔截 hook（`subagent-redirect.sh`）只在 Claude Code 生效，Codex 無 Agent 工具，靠本節自律。
 
@@ -22,7 +22,7 @@ description: "主 session 只規劃與裁決，實作派給外部執行人：直
 - `agent.<名>=on|off`：每個 agent 獨立開關。預設 cc=on、devin=off、codex=off、agent.default=off。Devin 走 O 直接派，不經 ds-claude。
 - `order.<難度>=of|os|od|off`：子代理改派時該難度用哪種 O 派法。目前 easy／mid／hard 都是 od（`DCQ_MODELS=od`：先派 Zen 免費的 DeepSeek flash，敗了才用 Go 訂閱的 DeepSeek flash）。off=該難度不攔。
 - 用指令改：`bash <本skill>/scripts/ds-policy.sh set order.mid of`／`set agent.devin on`；自然語言要求改時直接改 policy.conf 對應行。`ds-policy.sh show` 看現況。
-- 執行層已併入 Orchestrator：`ds-run` 不存在了。實作走 `dcq contract`，唯讀走 `dcq ask`，審查走 `dcq review`，重試由 dcq fallback 階梯負責。
+- 預設 lane 的執行層在 Orchestrator：實作走 `dcq contract`，唯讀走 `dcq ask`，重試由 dcq fallback 階梯負責；入口一律 `scripts/ds-dispatch.sh`。`ds-run.sh` 仍在（直跑 lane，也是 reviewer 第一審 `--review` 的實作），但不是預設。
 
 ## 1. 分流
 
@@ -84,6 +84,23 @@ description: "主 session 只規劃與裁決，實作派給外部執行人：直
 派工前腳本會檢查工單大小：`SPEC.md` 超過 40 行，而且 `scope.txt` 超過 2 個 glob，就拒絕派工（`FAIL setup`）。拆成多張依序派。確定要一張做完才加 `--no-lint`。
 
 ## 4. 派工
+
+### 預設：ds-dispatch → dcq（od）
+
+```bash
+bash <本 skill 目錄>/scripts/ds-dispatch.sh <工作目錄> <easy|mid|hard>          # 實作：先寫好 task/ 三個檔，等同 dcq contract
+bash <本 skill 目錄>/scripts/ds-dispatch.sh <工作目錄> easy --ask "問題"        # 唯讀：等同 dcq ask
+```
+
+印出的最後一行是 job id；用 Bash `run_in_background` 跑 `dcq wait <id>`，主 session 不等。多張單的 id 要逐個當獨立參數（`dcq wait "$a" "$b"`）；zsh 下 `dcq wait $ids` 不拆字，dcq 收到含空白的假 id，會空等到 `DCQ_WAIT_MAX`（預設 3600 秒）。結果看 `~/.dcq/done|failed/<id>.job` 與 `dcq status`。模型由 policy.conf 的 order.<難度> 決定（od＝Zen 免費 DeepSeek flash 先、Go flash 墊底，全敗即失敗）。`dcq contract` 的 `LINT WARN: 驗收區塊無任何會非零退出的斷言` 是誤報（它只看到產生的 `bash task/verify.sh` 一行），可忽略。
+
+審查用 `dcq review <git repo cwd> [easy|mid|hard]`（用法字串取自 `dcq review` 自己的輸出，這次沒實跑）。失敗時看 `dcq status` 與 `~/.dcq/logs/<id>.*.out`，再接第 5 節三步。`ds-dispatch.sh` 報錯（含 dcq 非正本拒跑）不得悄悄退到直跑 lane，先修或回報。
+
+以下 `ds-run.sh` 各段（含 `--ladder`、第 3 節的「現在就通過會拒絕派工」）屬直跑 lane，不走 dcq、不走 od。
+
+### 直跑 lane：ds-run.sh（`command -v dcq` 找不到或使用者點名才用；`--review` 例外，reviewer 第一審照用）
+
+模型：實作挑 Go 訂閱裡 DeepSeek 版本最新的一隻（預設 flash，`--pro` 換 pro），審查挑 GLM flash；不先試 Zen 免費，所以這條 lane 不等於 od（讀自 ds-run.sh 第 94、256 行，沒實跑）。
 
 ```bash
 bash <本 skill 目錄>/scripts/ds-run.sh <工作目錄>

@@ -18,11 +18,21 @@ dcq="${DCQ_BIN:-}"
 [ -x "$dcq" ] || { echo "ds-claude: 找不到 dcq" >&2; exit 2; }
 # realpath guard：沒設 DCQ_BIN 時，解析結果必須是唯一正本，拿到衍生副本（舊 mirror、worktree）直接拒跑
 if [ -z "${DCQ_BIN:-}" ]; then
-  real="$(cd "$(dirname "$dcq")" 2>/dev/null && pwd -P)/$(basename "$dcq")"
-  [ "$real" = "$HOME/dev/orchestrator/bin/dcq" ] || { echo "ds-claude: dcq 解析到非正本 $real，拒絕派工" >&2; exit 2; }
+  # 必須連檔案本身的符號連結一起解開：~/.local/bin/dcq 是 symlink，只 pwd -P 目錄會永遠算成 ~/.local/bin/dcq 而誤拒
+  real="$(readlink -f "$dcq" 2>/dev/null || true)"
+  [ -n "$real" ] || real="$(cd "$(dirname "$dcq")" 2>/dev/null && pwd -P)/$(basename "$dcq")"
+  canon="$(cd "$HOME/dev/orchestrator/bin" 2>/dev/null && pwd -P)/dcq"
+  # 變數後接全形標點，bash 3.2 會吃進變數名（set -u 下 unbound variable），一律用 ${}
+  [ "$real" = "$canon" ] || { echo "ds-claude: dcq 解析到非正本 ${real}，拒絕派工" >&2; exit 2; }
 fi
 if [ "${1:-}" = "--ask" ]; then
   [ -n "${2:-}" ] || { echo "--ask 後面要接問題" >&2; exit 2; }
+  # 上一次 --ask 留下的 task/notes.md 會讓這張單的驗收（test -s task/notes.md）動工前就過，dcq 的 do-nothing 對照會中止派工。
+  # 不直接刪（舊答案可能還沒讀），改名保留。
+  if [ -s "$cwd/task/notes.md" ]; then
+    old="$cwd/task/notes.$(date +%Y%m%d-%H%M%S).md"
+    mv "$cwd/task/notes.md" "$old" && echo "ds-claude: 舊的 task/notes.md 已改名為 ${old}" >&2
+  fi
   env $envpart "$dcq" ask "$cwd" "$2" "$tier"
 else
   env $envpart "$dcq" contract "$cwd" "$tier"

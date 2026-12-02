@@ -83,6 +83,8 @@ python3 -c "from slug import slug; assert slug('  Hello, World!! ')=='hello-worl
 bash skills/ds-claude/scripts/ds-run.sh <工作目錄>
 ```
 
+> **裝了 Orchestrator（`dcq`）時**，預設走 `scripts/ds-dispatch.sh <工作目錄> <easy|mid|hard>`：同一份 `task/` 契約交給 `dcq contract`，執行人順序照 `~/.config/ds-claude/policy.conf`。上面的 `ds-run.sh` 是直跑 lane，只在 `command -v dcq` 找不到或你點名時用。細節見 `skills/ds-claude/SKILL.md` 第 4 節。
+
 | 參數 | 作用 |
 |---|---|
 | `--retry` | 保留上一輪的改動，並叫 worker 讀 `task/verify.log` |

@@ -84,6 +84,8 @@ Then Claude runs the dispatcher:
 bash skills/ds-claude/scripts/ds-run.sh <workdir>
 ```
 
+> **With the Orchestrator (`dcq`) installed**, the default lane is `scripts/ds-dispatch.sh <workdir> <easy|mid|hard>`, which hands the same `task/` contract to `dcq contract` and follows the executor order in `~/.config/ds-claude/policy.conf`. `ds-run.sh` above is the direct lane, used when `command -v dcq` finds nothing or you ask for it by name. See section 4 of `skills/ds-claude/SKILL.md`.
+
 | Flag | Effect |
 |---|---|
 | `--retry` | Keep the earlier changes and tell the worker to read `task/verify.log` |
