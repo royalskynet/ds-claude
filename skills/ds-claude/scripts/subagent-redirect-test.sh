@@ -7,7 +7,7 @@ H="$(cd "$(dirname "$0")" && pwd)/subagent-redirect.sh"
 run() { printf '%s' "$1" | HOME="$T" bash "$H"; }
 fail() { echo "FAIL: $*"; exit 1; }
 [ -z "$(run '{"tool_input":{"model":"haiku","prompt":"x"}}')" ] || fail "haiku should pass"
-run '{"tool_input":{"model":"sonnet","prompt":"x"}}' | grep -q '"deny"' || fail "sonnet should deny"
+run '{"tool_input":{"model":"sonnet","prompt":"x"}}' | grep -q '"deny".*ds-run.sh <workdir>' || fail "sonnet not redirected to ds-run"
 run '{"tool_input":{"model":"opus","prompt":"x"}}' | grep -q '"deny"' || fail "opus should deny"
 run '{"tool_input":{"prompt":"x"}}' | grep -q '"deny"' || fail "default should deny"
 run '{"tool_input":{"model":"sonnet"}}' | grep -q '{skill}' && fail "{skill} not expanded"

@@ -110,7 +110,7 @@ PASS 後自動接，等同手動跑：
 bash <本 skill 目錄>/scripts/ds-run.sh <工作目錄> --review [--model m] [--spec <工單檔>]... [--path <路徑>]...
 ```
 
-叫另一家模型唯讀審這次的改動，不花主 session 額度。它讀工單與 `task/review.diff`，判斷改動是解決問題還是只讓驗收通過，最後回 `APPROVE` 或 `REJECT`。審查模型預設選最新的 glm flash（`DS_REVIEW_MODEL` 或 `--model` 可改），不和動手的 DeepSeek 同一家，單次花費約是旗艦模型的二十分之一。沒有 `task/` 三個檔的改動用 `--spec` 指定工單檔。repo 裡有不該送給審查模型的未追蹤檔，或只想審一部分時，用 `--path <路徑>` 限定（可重複），diff 只含這些路徑內的改動。
+叫另一家模型唯讀審這次的改動，不花主 session 額度。它讀工單與 `task/review.diff`，判斷改動是解決問題還是只讓驗收通過，最後回 `APPROVE` 或 `REJECT`。審查預設走 codex（唯讀沙箱，不叫 opencode 付費模型；沒有 codex 才退到 Zen 免費 `deepseek-v4.1-flash-free`；`DS_REVIEW_MODEL` 或 `--model` 可改）。走 codex 時審查員和動手的 DeepSeek 不同家；沒有 codex 退到免費 DeepSeek flash 時兩邊同源，審查力較弱。沒有 `task/` 三個檔的改動用 `--spec` 指定工單檔。repo 裡有不該送給審查模型的未追蹤檔，或只想審一部分時，用 `--path <路徑>` 限定（可重複），diff 只含這些路徑內的改動。
 
 純文件改動（只動 `.md`／`.rst`／`.adoc`）與少於 10 行的改動不叫模型，直接印 `PASS review: SKIP, <原因>`，並登記成 APPROVE。這是多數審查機器人的做法，省下的是最常見的那批小單。行數門檻用 `DS_REVIEW_MIN_LINES` 改；改動碰錢、資安、權限或不可逆操作時設 `DS_REVIEW_MIN_LINES=0`，再小也審。
 
@@ -165,7 +165,7 @@ worker 沒有沙箱，可以寫到 repo 外。腳本只看得到 repo 內的改�
 ## A4. 派工
 ### 直跑 lane：ds-run.sh（`command -v dcq` 找不到或使用者點名才用；`--review` 例外，reviewer 第一審照用）
 
-模型：實作挑 Go 訂閱裡 DeepSeek 版本最新的一隻（預設 flash，`--pro` 換 pro），審查挑 GLM flash；不先試 Zen 免費，所以這條 lane 不等於 od（讀自 ds-run.sh 第 94、256 行，沒實跑）。
+模型：實作挑 Go 訂閱裡 DeepSeek 版本最新的一隻（預設 flash，`--pro` 換 pro），審查預設走 codex；不先試 Zen 免費，所以這條 lane 不等於 od（讀自 ds-run.sh 第 94、256 行，沒實跑）。
 
 ```bash
 bash <本 skill 目錄>/scripts/ds-run.sh <工作目錄>

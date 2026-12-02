@@ -93,13 +93,13 @@ bash skills/ds-claude/scripts/ds-run.sh <workdir>
 | `--no-baseline` | Skip the "must fail first" check. Use it for refactors that keep behavior |
 | `--model <provider/model>` | Use a specific model |
 | `--ladder` | Retry inside the script: same model once, then pro once (3 attempts at most). After a pass, run `--review`. Prints one line |
-| `--review` | Review only. A model from another vendor reads the order and the diff, read-only, and answers `APPROVE` or `REJECT`. Add `--spec <file>` when there is no `task/` order, and `--path <pathspec>` (repeatable) to review only those paths |
+| `--review` | Review only. Codex by default (another vendor; the free DeepSeek flash if codex is missing) reads the order and the diff, read-only, and answers `APPROVE` or `REJECT`. Add `--spec <file>` when there is no `task/` order, and `--path <pathspec>` (repeatable) to review only those paths |
 
 | Environment variable | Default | Effect |
 |---|---|---|
 | `DS_TIMEOUT` | `900` | Worker time limit in seconds |
 | `DS_MODEL` | newest flash | Same as `--model` |
-| `DS_REVIEW_MODEL` | newest `opencode-go/glm-*-flash` | Reviewer model |
+| `DS_REVIEW_MODEL` | `codex` (read-only), else `opencode/deepseek-v4.1-flash-free` | Reviewer model |
 | `DS_REVIEW` | `1` | `0` skips the review in `--ladder` |
 | `DS_REVIEW_MIN_LINES` | `10` | Changes under this many lines, and docs-only changes (`.md`, `.rst`, `.adoc`), skip the reviewer model and count as approved. `0` reviews everything |
 | `DS_REVIEW_RECORD` | `~/.config/ds-claude/on-review` if executable | Command called with `<repo> <verdict> <reason>` after each review |
@@ -198,7 +198,7 @@ Install the hook in `~/.claude/settings.json`:
 
 ## FAQ
 
-**Why a script instead of a second model as reviewer?** A reviewer from the same model shares the worker's blind spots and costs a second run. A script gives the same answer every time. The script stays the gate. `--review` adds a second check after it, by a model from another vendor, for the one thing a script cannot see: a change that passes the check without solving the problem.
+**Why a script instead of a second model as reviewer?** A reviewer from the same model shares the worker's blind spots and costs a second run. A script gives the same answer every time. The script stays the gate. `--review` adds a second check after it, by codex by default, for the one thing a script cannot see: a change that passes the check without solving the problem.
 
 **Why must `verify.sh` fail first?** A check that already passes proves nothing about the work.
 

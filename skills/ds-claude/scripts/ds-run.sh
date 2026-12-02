@@ -33,7 +33,11 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$dir" ] && [ -d "$dir" ] || setup_fail "usage: ds-run.sh <workdir> [--retry] [--pro] [--no-lint] [--model m] [--ask \"question\"] [--review] [--ladder]"
-command -v opencode >/dev/null || setup_fail "opencode not found"
+# The default reviewer is codex, so a codex-only machine can still run --review.
+if ! command -v opencode >/dev/null; then
+  if [ "$review" = 1 ] && [ "$model_flag" = 0 ] && [ -z "${DS_REVIEW_MODEL:-}" ] && command -v codex >/dev/null; then :
+  else setup_fail "opencode not found"; fi
+fi
 
 # --ladder only re-invokes this script with its own flags, so it needs no model of its own.
 if [ "$ladder" = 1 ]; then
@@ -253,8 +257,12 @@ if [ "$review" = 1 ]; then
   [ "$model_flag" = 1 ] && rmodel="$model"
   [ -n "$rmodel" ] || rmodel="${DS_REVIEW_MODEL:-}"
   if [ -z "$rmodel" ]; then
-    rmodel="$(opencode models 2>/dev/null </dev/null | grep -E '^opencode-go/glm-[0-9.]+-flash$' | sort -V | tail -1)"
-    [ -n "$rmodel" ] || missing_model "no opencode-go glm flash review model; pass --model or set DS_REVIEW_MODEL"
+    # Default reviewer is codex (another vendor, no paid opencode call). Without codex, the free DeepSeek flash.
+    if command -v codex >/dev/null; then
+      primary_missing=1; rmodel=codex
+    else
+      rmodel="opencode/deepseek-v4.1-flash-free"
+    fi
   fi
 
   reviewlog() { printf '%s\t%s\t%s\t%s\t0\n' "$(date +%F)" "review" "$rmodel" "$1" >> task/dispatch-log.tsv; }

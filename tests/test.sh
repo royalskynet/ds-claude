@@ -69,6 +69,7 @@ else
 fi
 CODEX
 chmod +x "$tmp/bin/codex" "$tmp/bin/opencode"
+mkdir -p "$tmp/no-codex"; cp "$tmp/bin/opencode" "$tmp/no-codex/opencode"
 export PATH="$tmp/bin:$PATH" FAKE_ARGS="$tmp/args"
 unset DS_MODEL DS_REVIEW_MODEL DS_REVIEW DS_REVIEW_RECORD DS_FALLBACK DS_FALLBACK_MODEL FAKE_PRIMARY FAKE_CODEX_FAIL
 unset FAKE_PRIMARY_ERROR
@@ -157,8 +158,23 @@ if FAKE_MODE=good bash "$run" "$check_dir" >/dev/null 2>&1; [ $? = 3 ]; then ech
 # The fixtures change one line, so the size skip is off until its own section.
 export DS_REVIEW_MIN_LINES=0
 export FAKE_REVIEW=approve
+# Default reviewer is codex; no paid opencode model is called.
+repo; echo ok > src/a.txt; check "review default: approve" 0 good --review
+expect "review default: uses codex" grep -q '^codex:' "$FAKE_ARGS"
+expect "review default: no opencode call" test "$(grep -c -- '-m ' "$FAKE_ARGS")" = 0
+expect "review default: model named codex" grep -q 'model codex' "$tmp/out"
+# Without codex the default is the free DeepSeek flash.
+repo; echo ok > src/a.txt; PATH="$tmp/no-codex:/usr/bin:/bin" check "review default without codex" 0 good --review
+expect "review default without codex: free flash" grep -q -- '-m opencode/deepseek-v4.1-flash-free' "$FAKE_ARGS"
+# Codex only: the default review runs without opencode installed.
+mkdir -p "$tmp/codex-only"; cp "$tmp/bin/codex" "$tmp/codex-only/codex"
+repo; echo ok > src/a.txt; PATH="$tmp/codex-only:/usr/bin:/bin" check "review default: codex-only machine" 0 good --review
+expect "review default: codex-only used codex" grep -q 'model codex' "$tmp/out"
+repo; echo ok > src/a.txt; PATH="$tmp/codex-only:/usr/bin:/bin" DS_REVIEW_MODEL=x/y check "review pinned model still needs opencode" 3 good --review
+# The verdict tests below pin the fake opencode reviewer.
+export DS_REVIEW_MODEL=opencode-go/glm-5.3-flash
 repo; echo ok > src/a.txt; check "review: approve" 0 good --review
-expect "review: picks the newest glm flash" grep -q -- '-m opencode-go/glm-5.3-flash' "$FAKE_ARGS"
+expect "review: honors DS_REVIEW_MODEL" grep -q -- '-m opencode-go/glm-5.3-flash' "$FAKE_ARGS"
 expect "review: logs approve" grep -q 'review.*approve' task/dispatch-log.tsv
 expect "review: diff includes the untracked file" grep -q 'src/a.txt' task/review.diff
 expect "review: runs --pure" grep -q -- '--pure' "$FAKE_ARGS"
@@ -187,7 +203,7 @@ expect "review: --model used" grep -q 'x/custom' "$FAKE_ARGS"
 repo; echo ok > src/a.txt; export DS_REVIEW_MODEL=opencode-go/kimi-env
 check "review: DS_REVIEW_MODEL used" 0 good --review
 expect "review: env model reaches opencode" grep -q 'kimi-env' "$FAKE_ARGS"
-unset DS_REVIEW_MODEL
+export DS_REVIEW_MODEL=opencode-go/glm-5.3-flash
 
 cat > "$tmp/rec.sh" <<'REC'
 #!/usr/bin/env bash
@@ -318,7 +334,11 @@ for primary in nomodels exit hang; do
   repo; check "fallback $primary ask" 0 answer --ask q
   expect "fallback $primary answer" grep -q answer task/notes.md
   expect "fallback $primary read sandbox" grep -q -- '--sandbox read-only' "$FAKE_ARGS"
-  repo; echo ok > src/a.txt; check "fallback $primary review" 0 good --review
+  repo; echo ok > src/a.txt
+  # nomodels: review has no pinned model, so the default reviewer is codex. The missing-model fallback itself
+  # is covered by the dispatch and ask cases above; --review no longer looks up an opencode model by default.
+  if [ "$primary" = nomodels ]; then DS_REVIEW_MODEL= check "fallback $primary review (default codex)" 0 good --review
+  else check "fallback $primary review" 0 good --review; fi
   expect "fallback $primary verdict" grep -q 'APPROVE, model codex' "$tmp/out"
 done
 repo; DS_FALLBACK_MODEL='custom model' check "fallback model override" 0 good
@@ -330,8 +350,6 @@ repo; DS_FALLBACK=0 check "unavailable disabled" 4 good
 expect "unavailable no fallback message" grep -q 'primary unavailable.*no fallback' "$tmp/out"
 repo; FAKE_PRIMARY=nomodels DS_FALLBACK=0 check "missing model disabled" 3 good
 repo; DS_FALLBACK=unknown check "unknown fallback" 3 good
-mkdir "$tmp/no-codex"
-cp "$tmp/bin/opencode" "$tmp/no-codex/opencode"
 if ! PATH="$tmp/no-codex:/usr/bin:/bin" command -v codex >/dev/null; then
   repo; PATH="$tmp/no-codex:/usr/bin:/bin" FAKE_PRIMARY=exit check "missing codex unavailable" 4 good
   expect "missing codex no fallback" grep -q 'no fallback' "$tmp/out"
