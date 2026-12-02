@@ -49,6 +49,17 @@ out="$(run "$T/work" mid)"; echo "$out" | tail -1 | grep -q '結果=PASS' || fai
 : > "$FAKE_LOG"; out="$(run "$T/work" mid)"
 grep -q "^RUN $T/work --review" "$FAKE_LOG" || fail "contract PASS 後沒接審查：$(cat "$FAKE_LOG")"
 echo "$out" | tail -1 | grep -q 'review=PASS review: SKIP' || fail "最後一行沒帶審查欄：${out}"
+# 審查範圍收斂到 scope.txt：每行 glob 變成一個 --path；沒有 scope.txt 就維持原樣（全 repo）
+mkdir -p "$T/work/task"; printf 'a.py\ndocs/*\n' > "$T/work/task/scope.txt"
+: > "$FAKE_LOG"; run "$T/work" mid >/dev/null
+grep -q "^RUN $T/work --review --path a.py --path docs/\*$" "$FAKE_LOG" || fail "審查沒帶 scope 的 --path：$(cat "$FAKE_LOG")"
+# 最後一行沒有結尾換行也不能漏
+printf 'a.py\ndocs/*' > "$T/work/task/scope.txt"
+: > "$FAKE_LOG"; run "$T/work" mid >/dev/null
+grep -q "^RUN $T/work --review --path a.py --path docs/\*$" "$FAKE_LOG" || fail "scope.txt 無結尾換行時漏了最後一行：$(cat "$FAKE_LOG")"
+rm -f "$T/work/task/scope.txt"
+: > "$FAKE_LOG"; run "$T/work" mid >/dev/null
+grep -q "^RUN $T/work --review$" "$FAKE_LOG" || fail "沒有 scope.txt 應照舊全審：$(cat "$FAKE_LOG")"
 out="$(FAKE_REVIEW_RC=1 FAKE_REVIEW_LINE='REJECT: x' run "$T/work" mid)"; rc=$?
 [ $rc -eq 5 ] && echo "$out" | grep -q 'REVIEW-FAIL' || fail "審查 REJECT 應 exit 5：rc=${rc} ${out}"
 : > "$FAKE_LOG"; DS_REVIEW=0 run "$T/work" mid >/dev/null; grep -q '^RUN' "$FAKE_LOG" && fail "DS_REVIEW=0 仍呼叫審查"

@@ -70,7 +70,13 @@ fi
 if [ "${DS_REVIEW:-1}" = 0 ]; then
   echo "ds-claude: 結果=PASS id=${id} review=關閉(DS_REVIEW=0)"; exit 0
 fi
-rl="$(bash "${DS_RUN_BIN:-$here/ds-run.sh}" "$cwd" --review 2>&1)"; rrc=$?
+# 審查範圍收斂到這張單的 scope.txt：repo 裡其他未推送提交或殘留改動不是這張單的事，
+# 之前混進來會讓審查以「與工單無關」退件（2026-12-02 同一個 repo 退了三次）。scope 外的改動 dcq 驗收階段已擋。
+pathargs=()
+if [ -s "$cwd/task/scope.txt" ]; then
+  while IFS= read -r g || [ -n "$g" ]; do [ -n "$g" ] && pathargs+=(--path "$g"); done < "$cwd/task/scope.txt"   # || [ -n ] 接住沒有結尾換行的最後一行
+fi
+rl="$(bash "${DS_RUN_BIN:-$here/ds-run.sh}" "$cwd" --review ${pathargs[@]+"${pathargs[@]}"} 2>&1)"; rrc=$?
 printf '%s\n' "$rl" | tail -3
 if [ "$rrc" -ne 0 ]; then
   echo "ds-claude: 結果=REVIEW-FAIL id=${id} rc=${rrc}（實作已完成但審查未過，看上方 review 輸出）"; exit 5
