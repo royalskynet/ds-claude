@@ -136,7 +136,7 @@ Claude 一次升一級：
 
 ### 執行人順序：`devin`
 
-`~/.config/ds-claude/policy.conf` 的 `order.<default|easy|mid|hard>` 可填 `devin|of|os|od|off`。`devin` 把工單送到 Orchestrator 的 `devin` set：只叫 Devin CLI 的 `swe-2-high`（SWE-2）。其他 Devin 模型一律拒絕，也不用 2.1。`devin-exec` 以非互動、bypass 權限執行，沒改檔或只回問句會判失敗。不檢查價位，因為 SWE-2 在 Devin 訂閱內免費。Free mode 並發上限是 Pro 2、Max 4，佇列請用 `-j 2`。Devin 沒有退路：失敗就是失敗，不會轉去 `od`。要改回去就把值設成 `od`。`devin` set 的定位是 Haiku 不能 100% 勝任的工作；`of`、`os`、`od` 是各自獨立的 set，各有自己的規則。
+`~/.config/ds-claude/policy.conf` 的 `order.<default|easy|mid|hard>` 可填 `devin|of|os|od|off`。`devin` 把工單送到 Orchestrator 的 `devin` set：只叫 Devin CLI 的 `swe-2-high`（SWE-2）。其他 Devin 模型一律拒絕，也不用 2.1。`devin-exec` 以非互動、bypass 權限執行，沒改檔或只回問句會判失敗。不檢查價位，因為 SWE-2 在 Devin 訂閱內免費。Free mode 並發上限是 Pro 2、Max 4，佇列請用 `-j 2`。Devin 沒有退路：失敗就是失敗，不會轉去 `od`。要改回去就把值設成 `od`。每個 set（`devin`、`of`、`os`、`od`）都只做 Haiku 不能 100% 勝任的部分；各 set 的執行人與規則各自獨立。
 
 ### 開關與子代理轉派
 

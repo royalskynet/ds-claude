@@ -138,7 +138,7 @@ Claude moves up one step at a time:
 
 ### Executor order: `devin`
 
-`~/.config/ds-claude/policy.conf` takes `order.<default|easy|mid|hard>=devin|of|os|od|off`. `devin` sends the job to the Orchestrator's `devin` set: only the Devin CLI, model `swe-2-high` (SWE-2). Any other Devin model is refused, and 2.1 is not used. `devin-exec` runs non-interactively with bypass permissions and fails a run that changed nothing or only asked a question. There is no price check, because SWE-2 is free inside a Devin subscription. Free mode allows 2 concurrent sessions on Pro and 4 on Max, so keep the queue at `-j 2`. Devin has no fallback: if it fails, the job fails and does not move to `od`. To go back, set the value to `od`. The `devin` set is meant for work Haiku cannot do with full certainty; `of`, `os` and `od` stay separate sets with their own rules.
+`~/.config/ds-claude/policy.conf` takes `order.<default|easy|mid|hard>=devin|of|os|od|off`. `devin` sends the job to the Orchestrator's `devin` set: only the Devin CLI, model `swe-2-high` (SWE-2). Any other Devin model is refused, and 2.1 is not used. `devin-exec` runs non-interactively with bypass permissions and fails a run that changed nothing or only asked a question. There is no price check, because SWE-2 is free inside a Devin subscription. Free mode allows 2 concurrent sessions on Pro and 4 on Max, so keep the queue at `-j 2`. Devin has no fallback: if it fails, the job fails and does not move to `od`. To go back, set the value to `od`. Every set (`devin`, `of`, `os`, `od`) is only for work Haiku cannot do with full certainty; each set keeps its own executor and rules.
 
 ### On/off switch and subagent redirect
 
