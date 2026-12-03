@@ -134,6 +134,10 @@ Claude 一次升一級：
 3. 用 pro 重做一次。
 4. Claude 接手完成。要先收起 worker 的改動時，執行 `git stash push -u -m ds-claude-rollback`，之後還拿得回來。
 
+### 執行人順序：`devin`
+
+`~/.config/ds-claude/policy.conf` 的 `order.<default|easy|mid|hard>` 可填 `devin|of|os|od|off`。`devin` 把工單送到 Orchestrator 的 `devin` set：只叫 Devin CLI 的 `swe-2-high`（SWE-2）。其他 Devin 模型一律拒絕，也不用 2.1。`devin-exec` 以非互動、bypass 權限執行，沒改檔或只回問句會判失敗。不檢查價位，因為 SWE-2 在 Devin 訂閱內免費。Free mode 並發上限是 Pro 2、Max 4，佇列請用 `-j 2`。Devin 沒有退路：失敗就是失敗，不會轉去 `od`。要改回去就把值設成 `od`。作者的搭配是：Haiku 能 100% 勝任的交給 Haiku 子代理，其餘全派 `devin`。
+
 ### 開關與子代理轉派
 
 `/ds-claude off` 關掉 ds-claude，直到 `/ds-claude on`（寫入 `~/.config/ds-claude/policy.conf` 的 `agent.cc=off`；舊旗標 `~/.claude/ds-claude.off` 仍相容）。預設開。

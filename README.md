@@ -136,6 +136,10 @@ Claude moves up one step at a time:
 3. Retry once with pro.
 4. Take over and finish the job itself. To set the worker's changes aside first, it runs `git stash push -u -m ds-claude-rollback`, which can be restored later.
 
+### Executor order: `devin`
+
+`~/.config/ds-claude/policy.conf` takes `order.<default|easy|mid|hard>=devin|of|os|od|off`. `devin` sends the job to the Orchestrator's `devin` set: only the Devin CLI, model `swe-2-high` (SWE-2). Any other Devin model is refused, and 2.1 is not used. `devin-exec` runs non-interactively with bypass permissions and fails a run that changed nothing or only asked a question. There is no price check, because SWE-2 is free inside a Devin subscription. Free mode allows 2 concurrent sessions on Pro and 4 on Max, so keep the queue at `-j 2`. Devin has no fallback: if it fails, the job fails and does not move to `od`. To go back, set the value to `od`. The pairing used by the author is Haiku subagents for work Haiku can do with full certainty and `devin` for everything else.
+
 ### On/off switch and subagent redirect
 
 `/ds-claude off` turns ds-claude off until `/ds-claude on` (it writes `agent.cc=off` to `~/.config/ds-claude/policy.conf`; the legacy flag `~/.claude/ds-claude.off` is still honored). It is on by default.
