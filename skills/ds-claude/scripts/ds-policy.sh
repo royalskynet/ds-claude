@@ -24,7 +24,7 @@ case "${1:-show}" in
       of) echo 'DCQ_ORDER=free' ;;
       os) echo 'DCQ_ORDER=sub' ;;
       od) echo 'DCQ_MODELS=od' ;;  # dcq 展開成 Zen 免費 deepseek-v4.1-flash-free → opencode-go/deepseek-v4.1-flash（清單在 dcq 的 DCQ_OD_CHAIN）
-      devin) echo 'DCQ_MODELS=devin' ;;  # dcq 展開成 devin/swe-2-1-high（Devin CLI swe-2-high（SWE-2；Devin Pro／Max 訂閱內含免費）；價位變動 devin-exec 自動拒絕）
+      devin) echo 'DCQ_MODELS=devin' ;;  # dcq 展開成 devin/swe-2-high（SWE-2，禁用 2.1；Devin Pro／Max 訂閱內含免費；devin-exec 只准此模型、不檢查價位）
       oo) echo 'DCQ_ORDER=oo' ;;
       *)  echo 'DCQ_ORDER=free' ;;
     esac ;;

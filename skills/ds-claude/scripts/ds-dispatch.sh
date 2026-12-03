@@ -29,6 +29,13 @@ if [ -z "${DCQ_BIN:-}" ]; then
   # 變數後接全形標點，bash 3.2 會吃進變數名（set -u 下 unbound variable），一律用 ${}
   [ "$real" = "$canon" ] || { echo "ds-claude: dcq 解析到非正本 ${real}，拒絕派工" >&2; exit 2; }
 fi
+dcqreal="$(readlink -f "$dcq" 2>/dev/null || true)"
+[ -n "$dcqreal" ] || dcqreal="$(cd "$(dirname "$dcq")" 2>/dev/null && pwd -P)/$(basename "$dcq")"
+dcqdir="$(dirname "$dcqreal")"
+if [ "$ord" = devin ] && [ ! -x "$dcqdir/devin-exec" ]; then
+  echo "ds-claude: order.${tier}=devin，但 ${dcqdir} 沒有可執行的 devin-exec（orchestrator 太舊？），不入列" >&2
+  exit 2
+fi
 if [ "${1:-}" = "--task" ]; then
   [ -f "${2:-}" ] || { echo "--task 後面要接存在的工單檔（絕對路徑）" >&2; exit 2; }
   sub=add; set -- "$2" "$cwd" "$tier"

@@ -86,4 +86,23 @@ out="$(run "$T/work" mid)"; rc=$?
 [ $rc -eq 2 ] || fail "非正本應 exit 2，實得 ${rc}：${out}"
 echo "$out" | grep -q "非正本 $T/other/dcq" || fail "拒跑訊息不含解析路徑：${out}"
 echo "$out" | grep -q 'unbound' && fail "訊息含 unbound variable：${out}"
+
+rm "$T/.local/bin/dcq"; ln -s "$T/dev/orchestrator/bin/dcq" "$T/.local/bin/dcq"
+printf 'order.easy=devin\norder.mid=devin\norder.hard=devin\norder.default=devin\n' > "$T/policy.conf"
+: > "$FAKE_LOG"; out="$(run "$T/work" mid)"; rc=$?
+[ $rc -eq 2 ] && echo "$out" | grep -q 'devin-exec' && ! echo "$out" | grep -q 'STUB sub=' && [ ! -s "$FAKE_LOG" ] || fail "缺 devin-exec 應 exit 2 且不呼叫 dcq：rc=${rc} ${out}"
+: > "$FAKE_LOG"; out="$(run "$T/work" mid --ask q)"; rc=$?
+[ $rc -eq 2 ] && echo "$out" | grep -q 'devin-exec' && ! echo "$out" | grep -q 'STUB sub=' && [ ! -s "$FAKE_LOG" ] || fail "--ask 缺 devin-exec 應 exit 2 且不呼叫 dcq：rc=${rc} ${out}"
+: > "$FAKE_LOG"; out="$(run "$T/work" mid --task "$T/job.md")"; rc=$?
+[ $rc -eq 2 ] && echo "$out" | grep -q 'devin-exec' && ! echo "$out" | grep -q 'STUB sub=' && [ ! -s "$FAKE_LOG" ] || fail "--task 缺 devin-exec 應 exit 2 且不呼叫 dcq：rc=${rc} ${out}"
+printf '#!/bin/sh\n' > "$T/dev/orchestrator/bin/devin-exec"; chmod +x "$T/dev/orchestrator/bin/devin-exec"
+out="$(run "$T/work" mid)"; rc=$?
+[ $rc -eq 0 ] && echo "$out" | grep -q 'sub=contract MODELS=devin' || fail "有 devin-exec 應入列 devin：rc=${rc} ${out}"
+chmod -x "$T/dev/orchestrator/bin/devin-exec"
+: > "$FAKE_LOG"; out="$(run "$T/work" mid)"; rc=$?
+[ $rc -eq 2 ] && echo "$out" | grep -q 'devin-exec' && [ ! -s "$FAKE_LOG" ] || fail "devin-exec 無執行位元應 exit 2：rc=${rc} ${out}"
+rm -f "$T/dev/orchestrator/bin/devin-exec"
+printf 'order.easy=od\norder.mid=od\norder.hard=od\norder.default=od\n' > "$T/policy.conf"
+out="$(run "$T/work" mid)"; rc=$?
+[ $rc -eq 0 ] && echo "$out" | grep -q 'MODELS=od' || fail "od 不該被 devin-exec 檢查誤擋：rc=${rc} ${out}"
 echo "PASS ds-dispatch"
