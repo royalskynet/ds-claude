@@ -8,7 +8,7 @@ description: "主 session 只規劃與裁決，實作派給外部執行人：預
 
 # ds-claude
 
-流程：**主 session 寫規格與驗收 → `ds-dispatch.sh` 一步完成（入列、等待、驗收、審查）→ 主 session 看最後一行裁決**。派法由 policy.conf 的 order.* 決定，目前 od。主 session 整條丟 `run_in_background` 即可，完成會通知。沒有 dcq 時才走 `references/direct-lane.md` 的直跑 lane。
+流程：**主 session 寫規格與驗收 → `ds-dispatch.sh` 一步完成（入列、等待、驗收、審查）→ 主 session 看最後一行裁決**。派法由 policy.conf 的 order.* 決定（`devin`／`of`／`os`／`od`，各 set 各自獨立）。order=devin 時，主 session 只做規劃（SPEC／scope／verify）與裁決，寫碼、改檔、批次、補測試一律交 `ds-dispatch.sh` 給 devin-exec，不自己動手改程式。主 session 整條丟 `run_in_background` 即可，完成會通知。沒有 dcq 時才走 `references/direct-lane.md` 的直跑 lane。
 
 預設派工。主 session 的手只用在四件事：讀懂需求、寫 `task/` 三個檔、看結果摘要、裁決。Claude Code 與 Codex 通用；子代理攔截 hook（`subagent-redirect.sh`）只在 Claude Code 生效，Codex 無 Agent 工具，靠本節自律。
 
