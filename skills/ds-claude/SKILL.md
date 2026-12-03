@@ -23,7 +23,7 @@ description: "主 session 只規劃與裁決，實作派給外部執行人：預
 ### 0.1 per-agent 政策（`~/.config/ds-claude/policy.conf`）
 
 - `agent.<名>=on|off`：每個 agent 獨立開關。預設 cc=on、devin=off、codex=off、agent.default=off。Devin 走 O 直接派，不經 ds-claude。
-- `order.<難度>=of|os|od|devin|devin21|off`：子代理改派時該難度用哪種 O 派法。現值用 `ds-policy.sh order <難度>` 查；od＝`DCQ_MODELS=od`（先派 Zen 免費的 DeepSeek flash，敗了才用 Go 訂閱的 DeepSeek flash）；`devin`＝`DCQ_MODELS=devin`，只叫 Devin CLI 的 swe-2-high（SWE-2 預設；Devin Pro／Max 內含免費，單模型不換層，沒改檔或只回問句會判失敗；ds-dispatch.sh 會檢查 dcq 旁有沒有 devin-exec，沒有就拒絕入列）。要用 SWE-2.1 就把該難度設 `devin21`（`ds-policy.sh set order.mid devin21`）：寬限期（`~/.config/ds-claude/allow-swe-2-1-high.until`，2.1 免費期）內派 swe-2-1-high，過期自動降回 swe-2-high。off=該難度不攔。
+- `order.<難度>=of|os|od|devin|devin21|off`：子代理改派時該難度用哪種 O 派法。現值用 `ds-policy.sh order <難度>` 查；od＝`DCQ_MODELS=od`（先派 Zen 免費的 DeepSeek flash，敗了才用 Go 訂閱的 DeepSeek flash）；`devin`＝`DCQ_MODELS=devin`，只叫 Devin CLI 的 swe-2-high（SWE-2 預設；Devin Pro／Max 內含免費，單模型不換層，沒改檔或只回問句會判失敗；ds-dispatch.sh 會檢查 dcq 旁有沒有 devin-exec，沒有就拒絕入列）。寬限期（`~/.config/ds-claude/allow-swe-2-1-high.until`，2.1 免費期）內 `devin` 自動用 swe-2-1-high，過期降回 swe-2-high，不用手動切；寬限內要 swe-2 點全名 `devin/swe-2-high`。off=該難度不攔。
 - 用指令改：`bash <本skill>/scripts/ds-policy.sh set order.mid of`／`set agent.devin on`；自然語言要求改時直接改 policy.conf 對應行。`ds-policy.sh show` 看現況。
 - 預設 lane 的執行層在 Orchestrator：實作走 `dcq contract`，唯讀走 `dcq ask`，重試由 dcq fallback 階梯負責；入口一律 `scripts/ds-dispatch.sh`。直跑 lane（`ds-run.sh`，不經 dcq、不走 od）收在 `references/direct-lane.md`；它的 `--review` 是 `ds-dispatch.sh` 自動接的第一審。
 
