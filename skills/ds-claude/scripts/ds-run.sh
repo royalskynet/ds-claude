@@ -214,7 +214,13 @@ if [ "$review" = 1 ]; then
   if [ "${#paths[@]}" -gt 0 ]; then scope=(-- "${paths[@]}"); else scope=(-- .); fi
   scope+=(':(exclude)task')
   # A dirty worktree can coexist with unpushed commits.
-  git log -p -M HEAD --not --remotes "${scope[@]}" > task/review.diff || setup_fail "cannot read unpushed commits"
+  # task/base（stage 時的 HEAD）存在時以它為審查基準：否則 --not --remotes 會把前面工單
+  # 已 commit 未 push 的產品碼全混進每張後續單的 review.diff（nod 批次 2026-12-06 假 REJECT 根因）。
+  if [ -s task/base ] && git rev-parse --verify -q "$(cat task/base)" >/dev/null 2>&1; then
+    git log -p -M "$(cat task/base)..HEAD" "${scope[@]}" > task/review.diff || setup_fail "cannot read commits since task/base"
+  else
+    git log -p -M HEAD --not --remotes "${scope[@]}" > task/review.diff || setup_fail "cannot read unpushed commits"
+  fi
   git diff -M HEAD "${scope[@]}" >> task/review.diff || setup_fail "cannot read working tree changes"
   git ls-files -z -o --exclude-standard "${scope[@]}" | while IFS= read -r -d '' f; do
     git diff --no-index -- /dev/null "$f" || [ "$?" -eq 1 ] || exit 1
