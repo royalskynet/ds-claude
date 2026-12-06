@@ -206,6 +206,32 @@ Claude 一次升一級：
 
 **`opencode run` 會卡住嗎？** stdin（程式的標準輸入）一直開著就會，因為它在等輸入結束。`ds-run.sh` 已經關掉 stdin。自己呼叫時要加 `</dev/null`。
 
+## 長工單的監督
+
+`skills/ds-claude/scripts/supervise/` 有四支零 token 的 bash 看守腳本，用來看長時間的派工：
+
+- `wave.sh <worktree>` 包著 `ds-dispatch.sh`，做多輪重試，把審查或驗收失敗附回 `task/SPEC.md`，核准後提交範圍內的檔案。
+- `watch.sh <worktree>...` 巡 `task/wave.log`，看到 `task/ESCALATE` 時派一個小型 Devin 修復工補驗收，重啟前先用 `watch-guard.sh` 檢查。
+- `watch-guard.sh <worktree> <verify.pre>` 只接受對 `verify.sh` 新增行，並要求補強後的檢查在目前基底上失敗。
+- `assist.sh <worktree>` 偵測工作區指紋停滯、失敗輸出重複或指紋振盪，然後請唯讀的診斷員 Devin 寫逐步提示。
+
+典型用法：
+
+```bash
+bash skills/ds-claude/scripts/supervise/wave.sh /path/to/worktree
+bash skills/ds-claude/scripts/supervise/assist.sh /path/to/worktree
+```
+
+`ROUNDS` 與 `DCQ_JOB_MAX` 設定 wave 的輪數和每張工單的時間上限。`WARN_S`、`STALL_S`、`POLL` 與 `MAX_HINT` 設定 assist。兩個狀態目錄預設都在 `${TMPDIR:-/tmp}/ds-supervise`；設 `SUPERVISE_STATE` 可以改位置。`DEVIN_EXEC` 指定 `devin-exec` 執行檔；沒指定時，腳本使用 `PATH` 上第一個 `devin-exec`。
+
+升級階梯是 L1：診斷員寫提示，提示附回規格，wave 重新啟動。L2：給過 `MAX_HINT` 次提示後仍然停滯，`assist.sh` 寫 `HELP.md` 並以 exit 3 結束，交給主 session 或顧問。
+
+跑離線檢查：
+
+```bash
+bash skills/ds-claude/scripts/supervise/supervise-test.sh
+```
+
 ## 測試
 
 ```bash
@@ -213,6 +239,8 @@ bash tests/test.sh
 ```
 
 測試不連網，用假的 `opencode` 代替。開關與 hook 各有檢查：`bash skills/ds-claude/scripts/ds-toggle-test.sh`、`bash skills/ds-claude/scripts/subagent-redirect-test.sh`。
+
+停滯偵測的設計借鏡 loopbuster（MIT）與 deer-flow 討論 #5267（閒置心跳）；只借設計，沒有用其程式碼。
 
 ## 相關專案
 

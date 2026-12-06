@@ -208,6 +208,32 @@ Install the hook in `~/.claude/settings.json`:
 
 **Does `opencode run` hang?** It does when stdin stays open, because it waits for end of input. `ds-run.sh` closes stdin for this reason. Use `</dev/null` if you call it yourself.
 
+## Supervising long jobs
+
+`skills/ds-claude/scripts/supervise/` contains four zero-token bash watchers for long dispatched jobs:
+
+- `wave.sh <worktree>` wraps `ds-dispatch.sh`, retries rounds, appends review or verify failures to `task/SPEC.md`, and commits the scoped files after approval.
+- `watch.sh <worktree>...` watches `task/wave.log`, sends a small Devin repair job when `task/ESCALATE` appears, and uses `watch-guard.sh` before restarting.
+- `watch-guard.sh <worktree> <verify.pre>` accepts only additions to `verify.sh` and requires the strengthened check to fail on the current base.
+- `assist.sh <worktree>` watches for a stalled worktree fingerprint, repeated failure output, or oscillation, then asks a read-only diagnostician Devin for step-by-step hints.
+
+Typical use:
+
+```bash
+bash skills/ds-claude/scripts/supervise/wave.sh /path/to/worktree
+bash skills/ds-claude/scripts/supervise/assist.sh /path/to/worktree
+```
+
+`ROUNDS` and `DCQ_JOB_MAX` configure wave attempts and the per-job time budget. `WARN_S`, `STALL_S`, `POLL`, and `MAX_HINT` configure assist. Both state directories default to `${TMPDIR:-/tmp}/ds-supervise`; set `SUPERVISE_STATE` to move them. `DEVIN_EXEC` selects the `devin-exec` binary; otherwise the scripts use the first `devin-exec` on `PATH`.
+
+The escalation ladder is L1: a diagnostician writes hints, they are appended to the spec, and the wave restarts. L2: if the job remains stalled after `MAX_HINT` hints, `assist.sh` writes `HELP.md` and exits 3 for the main session or advisor.
+
+Run the offline checks:
+
+```bash
+bash skills/ds-claude/scripts/supervise/supervise-test.sh
+```
+
 ## Test
 
 ```bash
@@ -215,6 +241,8 @@ bash tests/test.sh
 ```
 
 The tests run offline with a stub `opencode`. The switch and the hook have their own checks: `bash skills/ds-claude/scripts/ds-toggle-test.sh` and `bash skills/ds-claude/scripts/subagent-redirect-test.sh`.
+
+The stall-detection design borrows ideas from loopbuster (MIT) and deer-flow discussion #5267 (idle heartbeats); it uses their design ideas only, not their code.
 
 ## Related
 
