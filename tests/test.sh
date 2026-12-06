@@ -36,6 +36,7 @@ if [ -s "${FAKE_SEQ:-/dev/null}" ]; then
 fi
 case "$mode" in
   good)    echo ok > src/a.txt ;;
+  twopath) echo ok > src/a.txt; mkdir -p junkdir; echo MARKJUNK > junkdir/s.txt ;;
   quota-progress) printf '%s\n' 'Adding quota support' 'Updating rate limit settings' 'Reviewed 429 files'; sleep 0.5; echo ok > src/a.txt ;;
   quota-crash) echo 'Adding quota support'; exit 7 ;;
   bad)     echo no > src/a.txt ;;
@@ -243,9 +244,10 @@ repo; echo MARKONE > src/a.txt; echo MARKTWO > other.txt; git add -A; git commit
 check "review: --path on unpushed commits" 0 good --review --path other.txt
 expect "review: --path keeps its part of the log" grep -q 'MARKTWO' task/review.diff
 absent "review: --path drops the rest of the log" 'MARKONE'
-# The worker needs a clean tree, so the path here holds an unpushed commit instead.
-repo; mkdir "junk dir"; echo MARKJUNK > "junk dir/s.txt"; git add -A; git commit -qm junk
-check "ladder: --path reaches the review" 0 good --ladder --path "junk dir"
+# task/base pins the review base at dispatch start, so the narrowed path must carry
+# a change made by this run: the worker writes both paths, review keeps only one.
+repo; printf 'src/*\njunkdir/*\n' > task/scope.txt
+check "ladder: --path reaches the review" 0 twopath --ladder --path junkdir
 expect "ladder: --path keeps its path" grep -q 'MARKJUNK' task/review.diff
 absent "ladder: --path drops the worker's file" 'src/a.txt'
 
