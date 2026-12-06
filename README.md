@@ -172,7 +172,7 @@ Install the hook in `~/.claude/settings.json`:
 ## What the script changes on your machine
 
 - It adds `task/` to `.git/info/exclude`, so logs stay out of your diffs.
-- It writes `task/base`, `task/exec.log`, `task/verify.log`, `task/artifacts`, and `task/dispatch-log.tsv`.
+- It writes `task/base`, `task/state.env`, `task/exec.log`, `task/verify.log`, `task/artifacts`, and `task/dispatch-log.tsv`. `state.env` is the resume checkpoint with `base_head/round/verify_pre/verify_post/review_verdict/next_action`.
 - It runs `task/verify.sh` on your machine, up to twice per dispatch.
 - It sets `PYTHONDONTWRITEBYTECODE=1` for the worker and `verify.sh`, so Python caches do not fail the scope check.
 - It runs the worker with `opencode run --auto`, which approves tool calls without asking.

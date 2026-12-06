@@ -101,8 +101,16 @@ repo; check "pass" 0 good
 expect "picks newest flash" grep -q 'deepseek-v4.9-flash' "$FAKE_ARGS"
 expect "task/ stays out of git status" test -z "$(git status --porcelain -- task)"
 expect "dispatch log written" grep -q 'pass' task/dispatch-log.tsv
+expect "state: pass checkpoint" grep -q '^state=passed$' task/state.env
+expect "state: base pinned" test "$(sed -n 's/^base_head=//p' task/state.env)" = "$(cat task/base)"
+expect "state: verify progression" grep -q '^verify_pre=fail$' task/state.env
+expect "state: verify post pass" grep -q '^verify_post=pass$' task/state.env
+expect "state: next is review" grep -q '^next_action=review$' task/state.env
 repo; check "stdin is closed for the worker" 0 stdin
 repo; check "verify failure" 1 nothing
+expect "state: verify failure checkpoint" grep -q '^state=verify_failed$' task/state.env
+expect "state: verify post fail" grep -q '^verify_post=fail$' task/state.env
+expect "state: next is retry" grep -q '^next_action=retry$' task/state.env
 expect "retry keeps base" test -s task/base
 check "retry passes" 0 good --retry
 expect "retry prompt mentions verify.log" grep -q 'task/verify.log' "$FAKE_ARGS"
@@ -183,6 +191,9 @@ expect "review: uses the plan agent" grep -q -- '--agent plan' "$FAKE_ARGS"
 export FAKE_REVIEW=reject
 repo; echo ok > src/a.txt; check "review: reject" 5 good --review
 expect "review: reject reason in the line" grep -q 'hardcoded expected value' "$tmp/out"
+expect "state: review reject checkpoint" grep -q '^state=review_done$' task/state.env
+expect "state: review verdict recorded" grep -q '^review_verdict=reject$' task/state.env
+expect "state: next is fix" grep -q '^next_action=fix$' task/state.env
 
 export FAKE_REVIEW=silent
 repo; echo ok > src/a.txt; check "review: no verdict" 4 good --review

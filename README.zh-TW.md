@@ -170,7 +170,7 @@ Claude 一次升一級：
 ## 腳本會動到你電腦上的什麼
 
 - 把 `task/` 加進 `.git/info/exclude`，讓 log 不出現在 diff 裡。
-- 寫入 `task/base`、`task/exec.log`、`task/verify.log`、`task/artifacts`、`task/dispatch-log.tsv`。
+- 寫入 `task/base`、`task/state.env`、`task/exec.log`、`task/verify.log`、`task/artifacts`、`task/dispatch-log.tsv`。`state.env` 是續跑用 checkpoint，記錄 `base_head/round/verify_pre/verify_post/review_verdict/next_action`。
 - 在你的電腦上執行 `task/verify.sh`，每次派工最多兩次。
 - 替 worker 和 `verify.sh` 設定 `PYTHONDONTWRITEBYTECODE=1`，避免 Python 快取檔造成範圍檢查失敗。
 - 用 `opencode run --auto` 跑 worker，工具呼叫不會逐一詢問。

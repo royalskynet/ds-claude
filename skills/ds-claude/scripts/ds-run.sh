@@ -83,6 +83,23 @@ fi
 
 cd "$dir" || setup_fail "cannot enter $dir"
 workdir="$(pwd -P)"
+verify_pre=unknown; verify_post=unknown; review_verdict=none
+# Durable checkpoint for drivers that retry or resume this work order.
+checkpoint() {
+  local tmp base_head=""
+  [ -s task/base ] && base_head="$(cat task/base)"
+  tmp="$(mktemp task/state.XXXXXX)" || return 0
+  {
+    printf 'base_head=%s\n' "$base_head"
+    printf 'round=%s\n' "${DS_ROUND:-0}"
+    printf 'verify_pre=%s\n' "$verify_pre"
+    printf 'verify_post=%s\n' "$verify_post"
+    printf 'review_verdict=%s\n' "$review_verdict"
+    printf 'state=%s\n' "$1"
+    printf 'next_action=%s\n' "$2"
+    printf 'updated_at=%s\n' "$(date -u +%FT%TZ)"
+  } > "$tmp" && mv "$tmp" task/state.env
+}
 fallback="${DS_FALLBACK:-codex}"
 case "$fallback" in 0|codex) ;; *) setup_fail "unknown DS_FALLBACK" ;; esac
 command -v codex >/dev/null || fallback=0
@@ -254,6 +271,7 @@ if [ "$review" = 1 ]; then
     fi
   fi
   if [ -n "$why" ]; then
+    review_verdict=skip; checkpoint review_done commit
     record APPROVE "review skipped: $why" || finish 4 "FAIL worker: review record failed"
     printf '%s\t%s\t%s\t%s\t0\n' "$(date +%F)" "review" "none" "skip" >> task/dispatch-log.tsv
     finish 0 "PASS review: SKIP, $why"
@@ -276,6 +294,7 @@ if [ "$review" = 1 ]; then
   review_prompt="${review_prompt//\{SPEC\}/$spec_list}"
 
   before="$(gitst)"
+  checkpoint reviewing wait_review
   run_worker review "$rmodel" "$review_prompt" task/review.md task/review.log
   worker=$?
   after="$(gitst)"
@@ -288,6 +307,8 @@ if [ "$review" = 1 ]; then
 
   record "$verdict" "$reason" || { reviewlog worker; finish 4 "FAIL worker: review record failed"; }
 
+  review_verdict="$(printf '%s' "$verdict" | tr 'A-Z' 'a-z')"
+  if [ "$verdict" = APPROVE ]; then checkpoint review_done commit; else checkpoint review_done fix; fi
   if [ "$verdict" = APPROVE ]; then reviewlog approve; else reviewlog reject; fi
   [ "$verdict" = APPROVE ] && finish 0 "PASS review: APPROVE, model $rmodel"
   finish 5 "FAIL review: REJECT: $reason, see task/review.md"
@@ -341,10 +362,20 @@ run_verify() {
 
 if [ "$retry" = 0 ]; then
   : > task/artifacts
-  if [ "$baseline" = 1 ] && run_verify; then
-    setup_fail "verify.sh already passes before any work; tighten it, or use --no-baseline for a refactor"
+  if [ "$baseline" = 1 ]; then
+    run_verify; pre_rc=$?
+    if [ "$pre_rc" -eq 0 ]; then
+      verify_pre=pass; checkpoint invalid halt
+      setup_fail "verify.sh already passes before any work; tighten it, or use --no-baseline for a refactor"
+    fi
+    verify_pre=fail
+  else
+    verify_pre=skipped
   fi
+else
+  verify_pre=skipped
 fi
+checkpoint prepared verify_pre
 
 # The checksum lives in this process, so a changed snapshot is caught too. This is a check, not a sandbox.
 touch task/artifacts
@@ -356,6 +387,7 @@ prompt="Do the work described in task/SPEC.md. Only change paths allowed by task
 [ "$retry" = 1 ] && prompt="$prompt The previous attempt failed acceptance: read task/verify.log and fix the cause. Your earlier changes are still in the working tree."
 
 # </dev/null is required: opencode run waits for stdin EOF and hangs on an open pipe.
+checkpoint dispatching wait_worker
 run_worker dispatch "$model" "$prompt" "" task/exec.log
 worker=$?
 
@@ -373,7 +405,7 @@ check_task() {
 [ "$(snapsum)" = "$sum" ] || { log "scope"; finish 2 "FAIL scope: worker edited the verify snapshot"; }
 check_task SPEC.md scope.txt verify.sh artifacts base
 
-if [ "$worker" -ne 0 ]; then log "worker"; worker_failure task/exec.log; fi
+if [ "$worker" -ne 0 ]; then checkpoint worker_error retry; log "worker"; worker_failure task/exec.log; fi
 
 check_scope() {
   local tracked new path glob ok outside=""
@@ -396,10 +428,12 @@ check_scope() {
 check_scope
 run_verify
 verified=$?
+if [ "$verified" -eq 0 ]; then verify_post=pass; else verify_post=fail; fi
 # verify.sh runs code the worker wrote, so check again after it.
 check_task SPEC.md scope.txt verify.sh
 check_scope
 count="$(printf '%s' "$changed" | grep -c . || true)"
-if [ "$verified" -ne 0 ]; then log "verify"; finish 1 "FAIL verify: exit $verified, $count files changed, see task/verify.log"; fi
+if [ "$verified" -ne 0 ]; then checkpoint verify_failed retry; log "verify"; finish 1 "FAIL verify: exit $verified, $count files changed, see task/verify.log"; fi
+checkpoint passed review
 log "pass"
 finish 0 "PASS: $count files changed, model $model, base $base"
