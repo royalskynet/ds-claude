@@ -32,9 +32,7 @@ for key in $(jq -r '.rules | keys[]' "$cfg"); do
 done
 # 4) 覆寫檔多出預設範本沒有的 rules key：可能是上游已放行該模型、本機沒跟上。刻意保留就列進 extra_rules。
 def="$here/redirect.default.json"
-if [ -f "$def" ] && ! [ "$cfg" -ef "$def" ]; then
-  for key in $(jq -r --slurpfile d "$def" '((.rules | keys) - ($d[0].rules | keys) - (.extra_rules // []))[]' "$cfg"); do
-    bad "rules.${key} 不在預設範本 redirect.default.json（上游可能已放行這個模型）；刻意保留就加進 extra_rules"
-  done
-fi
+[ "$cfg" -ef "$def" ] || for key in $(jq -r --slurpfile d "$def" '((.rules | keys) - ($d[0].rules | keys) - (.extra_rules // []))[]' "$cfg" 2>/dev/null); do
+  bad "rules.${key} 不在預設範本 redirect.default.json（上游可能已放行這個模型）；刻意保留就加進 extra_rules"
+done
 [ "$fails" -eq 0 ] && echo "PASS redirect-check（${cfg}）" || exit 1
